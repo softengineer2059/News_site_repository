@@ -1,0 +1,159 @@
+{% extends 'components/base.html' %}
+{% load static %}
+
+{% block title %}Контакты — WhatsApp Clone{% endblock %}
+
+{% block styles %}
+<style>
+    .contacts-container { max-width: 800px; margin: 0 auto; padding: 20px; }
+    .search-box { margin-bottom: 20px; }
+    .search-box input {
+        width: 100%; padding: 12px 20px; border: 2px solid #e9ecef;
+        border-radius: 25px; font-size: 16px;
+    }
+    .search-box input:focus { outline: none; border-color: #007bff; }
+    .user-card {
+        display: flex; align-items: center; gap: 15px;
+        padding: 15px; background: #fff; border-radius: 12px;
+        margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .user-card .avatar {
+        width: 50px; height: 50px; border-radius: 50%;
+        background: #e9ecef; display: flex; align-items: center;
+        justify-content: center; font-size: 20px; color: #6c757d;
+        overflow: hidden; flex-shrink: 0;
+    }
+    .user-card .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .user-card .info { flex: 1; }
+    .user-card .info .name { font-weight: 600; }
+    .user-card .info .phone { font-size: 13px; color: #6c757d; }
+    .user-card .actions { display: flex; gap: 8px; }
+    .btn-add {
+        background: #28a745; color: #fff; border: none;
+        padding: 8px 16px; border-radius: 8px; cursor: pointer;
+    }
+    .btn-remove {
+        background: #dc3545; color: #fff; border: none;
+        padding: 8px 16px; border-radius: 8px; cursor: pointer;
+    }
+    .btn-message {
+        background: #007bff; color: #fff; border: none;
+        padding: 8px 16px; border-radius: 8px; cursor: pointer;
+        text-decoration: none;
+    }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="contacts-container">
+    <h3 style="color:white;">👤 Контакты</h3>
+
+    <!-- Поиск -->
+    <div class="search-box">
+        <input type="text" id="userSearch" placeholder="Найти пользователя по имени или телефону...">
+    </div>
+
+    <!-- Результаты поиска -->
+    <div id="searchResults"></div>
+
+    <!-- Мои контакты -->
+    <h5 class="mt-4">Мои контакты ({{ contacts|length }})</h5>
+    <div id="contactsList">
+        {% for contact in contacts %}
+            <div class="user-card" data-id="{{ contact.id }}">
+                <div class="avatar">
+                    {% if contact.avatar %}
+                        <img src="{{ contact.avatar.url }}" alt="{{ contact.username }}">
+                    {% else %}
+                        {{ contact.username|make_list|first|upper }}
+                    {% endif %}
+                </div>
+                <div class="info">
+                    <div class="name" style="color:black">{{ contact.username }}</div>
+                    <div class="phone" style="color:black">{{ contact.phone }}</div>
+                </div>
+                <div class="actions">
+                    <a href="{% url 'chats:create_private_chat' contact.id %}" class="btn-message">💬 Написать</a>
+                    <button class="btn-remove" onclick="removeContact({{ contact.id }})">Удалить</button>
+                    <button class="btn-message" onclick="addContact({{ contact.id }})">Добавить в контакты</button>
+                </div>
+            </div>
+        {% empty %}
+            <p class="text-muted">У вас пока нет контактов</p>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+const CSRF = '{{ csrf_token }}';
+let searchTimeout;
+
+document.getElementById('userSearch').addEventListener('input', function() {
+    clearTimeout(searchTimeout);
+    const q = this.value.trim();
+    if (q.length < 2) {
+        document.getElementById('searchResults').innerHTML = '';
+        return;
+    }
+    searchTimeout = setTimeout(() => searchUsers(q), 400);
+});
+
+function searchUsers(query) {
+    fetch(`/accounts/users/search/?q=${encodeURIComponent(query)}`)
+        .then(r => r.json())
+        .then(data => {
+            const container = document.getElementById('searchResults');
+            if (!data.users.length) {
+                container.innerHTML = '<p class="text-muted">Ничего не найдено</p>';
+                return;
+            }
+            container.innerHTML = data.users.map(u => `
+                <div class="user-card">
+                    <div class="avatar">
+                        ${u.avatar ? `<img src="${u.avatar}">` : u.username[0].toUpperCase()}
+                    </div>
+                    <div class="info">
+                        <div class="name">${u.username}</div>
+                        <div class="phone">${u.phone}</div>
+                    </div>
+                    <div class="actions">
+                        ${u.is_contact 
+                            ? '<button class="btn-remove" disabled>Уже в контактах</button>'
+                            : `<button class="btn-add" onclick="addContact(${u.id}, this)">Добавить</button>`
+                        }
+                    </div>
+                </div>
+            `).join('');
+        });
+}
+
+function addContact(userId, btn) {
+    fetch(`/accounts/contacts/add/${userId}/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': CSRF },
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            btn.outerHTML = '<button class="btn-remove" disabled>Уже в контактах</button>';
+            location.reload();
+        } else {
+            alert(data.error);
+        }
+    });
+}
+
+function removeContact(userId) {
+    if (!confirm('Удалить из контактов?')) return;
+    fetch(`/accounts/contacts/remove/${userId}/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': CSRF },
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) location.reload();
+        else alert(data.error);
+    });
+}
+</script>
+{% endblock %}

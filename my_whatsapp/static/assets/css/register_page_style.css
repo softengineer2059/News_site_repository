@@ -1,0 +1,143 @@
+.register-container {
+        max-width: 500px;
+        margin: 50px auto;
+        padding: 30px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+    }
+    .register-container h2 {
+        text-align: center;
+        margin-bottom: 30px;
+        color: #333;
+    }
+    .register-container .form-group {
+        margin-bottom: 20px;
+    }
+    .register-container .form-group label {
+        font-weight: 500;
+        color: #555;
+        margin-bottom: 5px;
+        display: block;
+    }
+    .register-container .form-group .form-control {
+        width: 100%;
+        padding: 10px 15px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 16px;
+        transition: border-color 0.3s;
+    }
+    .register-container .form-group .form-control:focus {
+        border-color: #007bff;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+    }
+    .register-container .form-group .form-control.is-invalid {
+        border-color: #dc3545;
+    }
+    .register-container .form-group .form-control.is-valid {
+        border-color: #28a745;
+    }
+    .register-container .form-group .help-text {
+        font-size: 12px;
+        color: #6c757d;
+        margin-top: 5px;
+    }
+    .register-container .form-group .error-text {
+        font-size: 13px;
+        color: #dc3545;
+        margin-top: 5px;
+        display: none;
+    }
+    .register-container .form-group .error-text.show {
+        display: block;
+    }
+    .register-container .form-group .valid-text {
+        font-size: 13px;
+        color: #28a745;
+        margin-top: 5px;
+        display: none;
+    }
+    .register-container .form-group .valid-text.show {
+        display: block;
+    }
+    .register-container .btn-register {
+        width: 100%;
+        padding: 12px;
+        background: #007bff;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.3s;
+    }
+    .register-container .btn-register:hover {
+        background: #0056b3;
+    }
+    .register-container .btn-register:disabled {
+        background: #6c757d;
+        cursor: not-allowed;
+    }
+    .register-container .login-link {
+        text-align: center;
+        margin-top: 20px;
+        color: #6c757d;
+    }
+    .register-container .login-link a {
+        color: #007bff;
+        text-decoration: none;
+    }
+    .register-container .login-link a:hover {
+        text-decoration: underline;
+    }
+    .register-container .avatar-preview {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid #ddd;
+        margin: 10px 0;
+        display: none;
+    }
+    .register-container .avatar-preview.show {
+        display: block;
+    }
+    .password-strength {
+        height: 4px;
+        border-radius: 2px;
+        margin-top: 5px;
+        background: #e9ecef;
+        transition: all 0.3s;
+    }
+    .password-strength.weak { background: #dc3545; width: 33%; }
+    .password-strength.medium { background: #ffc107; width: 66%; }
+    .password-strength.strong { background: #28a745; width: 100%; }
+    .password-strength-text {
+        font-size: 12px;
+        margin-top: 3px;
+        text-align: right;
+    }
+    .loading-spinner {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid rgba(255,255,255,0.3);
+        border-radius: 50%;
+        border-top-color: white;
+        animation: spin 0.6s linear infinite;
+    }
+    #id_username, #id_email, #id_phone, #id_password1, #id_password2, #id_avatar, #id_bio {
+        background-color: #fff;
+    }
+
+    .dark-mode .form-control {
+        color: #888888; /* Укажите нужный вам цвет */
+        opacity: 1;    /* Firefox по умолчанию делает placeholder бледнее, это свойство вернет точный цвет */
+    }
+
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }

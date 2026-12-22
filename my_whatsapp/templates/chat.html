@@ -1,0 +1,516 @@
+{% extends 'components/base.html' %}
+{% load static %}
+
+{% block styles %}
+    <link href="{% static 'assets/css/chat.css' %}" rel="stylesheet" />
+    <link href="{% static 'assets/css/overlay.css' %}" rel="stylesheet" />
+    <style>
+        .custom-modal {
+            position: fixed;
+            z-index: 1050;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.65);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .custom-modal-content {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            max-width: 400px;
+            width: 90%;
+            position: relative;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+        .custom-modal-close {
+            position: absolute;
+            top: 8px;
+            right: 14px;
+            font-size: 26px;
+            font-weight: bold;
+            color: #666;
+            cursor: pointer;
+        }
+        .custom-modal-close:hover {
+            color: #000;
+        }
+    </style>
+{% endblock styles %}
+
+{% block body %}
+    <!-- Row -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="bootstrap snippet card overflow-hidden bg-transparent">
+                <div class="tab-menu-heading border-top-0">
+                    <div class="tabs-menu1 px-3">
+                        <ul class="nav">
+                            <li>
+                                <a href="#tab-7" class="active" data-bs-toggle="tab">
+                                    <i class="si si-speech" data-bs-toggle="tooltip" title="" data-bs-original-title="si-speech" aria-label="si-speech"></i> Чаты
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#tab-8" data-bs-toggle="tab" class="">
+                                    <i class="si si-user" data-bs-toggle="tooltip" title="" data-bs-original-title="si-user" aria-label="si-user"></i> Контакты
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#tab-9" data-bs-toggle="tab">
+                                    <i class="si si-clock" data-bs-toggle="tooltip" title="" data-bs-original-title="si-clock" aria-label="si-clock"></i> Статусы
+                                </a>
+                            </li>
+                            <li style="margin-left: auto; margin-right: 10px;">
+                                <a href="{% url 'chats:create_group' %}" class="btn btn-primary">
+                                   Создать группу
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{% url 'accounts:contacts' %}" class="btn btn-primary">
+                                   Поиск людей
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="tile tile-alt mb-0" id="messages-main">
+                    <!-- Левая панель - список чатов -->
+                    <div class="ms-menu">
+                        <div class="tab-content">
+                            <!-- Вкладка "Чаты" -->
+
+                            <div class="tab-pane active" id="tab-7">
+                                <div class="list-group lg-alt chat-conatct-list" id="ChatList">
+                                    {% if chats %}
+                                        {% for chat in chats %}
+                                            <a href="?chat_id={{ chat.id }}" class="list-group-item chat-list-item media p-4 border-top mt-0 {% if selected_chat and selected_chat.id == chat.id %}active{% endif %}">
+                                                <div class="float-start pe-2 position-relative">
+                                                    {% if chat.avatar %}
+                                                        <img src="{{ chat.avatar }}" alt="{{ chat.name }}" class="avatar avatar-md brround">
+                                                    {% else %}
+                                                        <div class="avatar avatar-md brround bg-secondary d-flex align-items-center justify-content-center text-white">
+                                                            {% if chat.chat_type == 'group' %}
+                                                                <i class="si si-people" data-bs-toggle="tooltip" title="" data-bs-original-title="si-people" aria-label="si-people"></i>
+                                                            {% else %}
+                                                                {{ chat.name|make_list|first|upper }}
+                                                            {% endif %}
+                                                        </div>
+                                                    {% endif %}
+                                                </div>
+                                                <div class="media-body">
+                                                    <div class="list-group-item-heading text-default font-weight-semibold d-flex justify-content-between">
+                                                        <span>
+                                                            {% if chat.chat_type == 'group' %}<i class="si si-people" data-bs-toggle="tooltip" title="" data-bs-original-title="si-people" aria-label="si-people"></i> {% endif %}
+                                                                {{ chat.name }}
+                                                            {% if chat.is_admin %}
+                                                                <span class="admin-badge" style="font-size: 10px;">Админ</span>
+                                                            {% endif %}
+                                                        </span>
+                                                        <small class="text-muted">{{ chat.updated_at|date:"H:i" }}</small>
+                                                    </div>
+                                                    <div class="d-flex justify-content-between">
+                                                        <small class="list-group-item-text text-muted">
+                                                            {% if chat.last_message %}
+                                                                {{ chat.last_message.sender.username }}: {{ chat.last_message.content|truncatechars:30 }}
+                                                            {% else %}
+                                                                {% if chat.chat_type == 'group' %}
+                                                                    {{ chat.participants_count }} участников
+                                                                {% else %}
+                                                                    Нет сообщений
+                                                                {% endif %}
+                                                            {% endif %}
+                                                        </small>
+                                                        {% if chat.unread_count > 0 %}
+                                                            <span class="unread-badge">{{ chat.unread_count }}</span>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            </a>
+                                        {% endfor %}
+                                    {% else %}
+                                        <div class="text-center p-5 text-muted">
+                                            <p>У вас пока нет чатов</p>
+                                            <a href="#tab-8" data-bs-toggle="tab" class="btn btn-primary btn-sm">Найти контакты</a>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Вкладка "Контакты" -->
+                            <div class="tab-pane" id="tab-8">
+                                <div class="list-group lg-alt chat-conatct-list" id="ContactList">
+                                    {% if contacts %}
+                                        {% for contact in contacts %}
+                                            <a href="{% url 'chats:create_private_chat' contact.id %}"
+                                               class="list-group-item contact-item media p-4 border-top mt-0">
+                                               <div class="float-start pe-2 position-relative">
+                                                   {% if contact.avatar %}
+                                                       <img src="{{ contact.avatar }}" alt="{{ contact.username }}"
+                                                            class="avatar avatar-md brround">
+                                                   {% else %}
+                                                       <div class="avatar avatar-md brround bg-secondary d-flex align-items-center justify-content-center text-white">
+                                                           {{ contact.username|make_list|first|upper }}
+                                                       </div>
+                                                   {% endif %}
+                                                   {% if contact.is_online %}
+                                                       <span class="position-absolute bottom-0 end-0">
+                                                           <span class="online-dot online"></span>
+                                                       </span>
+                                                   {% endif %}
+                                               </div>
+
+                                                <div class="media-body">
+                                                    <div class="d-flex justify-content-between align-items-center">
+                                                        <div class="list-group-item-heading text-default font-weight-semibold">
+                                                            {{ contact.username }}
+                                                        </div>
+                                                        <small class="text-muted">
+                                                            {% if contact.last_message_time %}
+                                                                {{ contact.last_message_time|date:"H:i" }}
+                                                            {% endif %}
+                                                        </small>
+                                                    </div>
+
+                                                    <div class="d-flex justify-content-between align-items-center">
+                                                        <small class="list-group-item-text text-muted">
+                                                            {% if contact.chat_id %}
+                                                                {% if contact.last_message_sender == request.user.username %}
+                                                                    Вы: {{ contact.last_message|truncatechars:30 }}
+                                                                {% else %}
+                                                                    {{ contact.last_message_sender }}: {{ contact.last_message|truncatechars:30 }}
+                                                                {% endif %}
+                                                            {% else %}
+                                                                <span class="text-muted">Начать чат</span>
+                                                            {% endif %}
+                                                        </small>
+
+                                                        {% if contact.unread_count > 0 %}
+                                                            <span class="unread-badge">{{ contact.unread_count }}</span>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            </a>
+                                            <button class="btn-remove" onclick="removeContact({{ contact.id }})">Удалить</button>
+                                        {% endfor %}
+                                    {% else %}
+                                        <div class="text-center p-5 text-muted">
+                                            <p>У вас пока нет контактов</p>
+                                            <a href="{% url 'accounts:contacts' %}" class="btn btn-primary btn-sm">Добавить контакт</a>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Вкладка "Статусы" -->
+                            <div class="tab-pane" id="tab-9">
+                                <div class="list-group lg-alt chat-conatct-list" id="StatusList">
+                                    {% if user_status %}
+                                        {% for status in user_status %}
+                                            <a href="javascript:void(0);"
+                                               class="list-group-item status-list-item media p-4 border-top mt-0 open-status-btn"
+                                               data-type="{{ status.status_type }}"
+                                               data-media="{% if status.media %}{{ status.media.url }}{% endif %}"
+                                               data-text="{{ status.content }}">
+                                                <div class="float-start pe-2 position-relative">
+                                                    {% if status.user.avatar %}
+                                                        <img src="{{ status.user.avatar.url }}" alt="{{ status.user.username }}"
+                                                             class="avatar avatar-md brround">
+                                                    {% else %}
+                                                        <div class="avatar avatar-md brround bg-secondary d-flex align-items-center justify-content-center text-white">
+                                                            {{ status.user.username|make_list|first|upper }}
+                                                        </div>
+                                                    {% endif %}
+                                                </div>
+                                                <div class="media-body">
+                                                    <div class="list-group-item-heading text-default font-weight-semibold d-flex justify-content-between">
+                                                        <span>{{ status.user.username }}</span>
+                                                        <small class="text-muted">{{ status.created_at|date:"H:i" }}</small>
+                                                    </div>
+                                                    <small class="list-group-item-text text-muted">
+                                                        {% if status.status_type == 'image' %}📷 Изображение
+                                                        {% elif status.status_type == 'video' %}🎬 Видео
+                                                        {% else %}{{ status.content|truncatechars:40 }}{% endif %}
+                                                    </small>
+                                                </div>
+                                            </a>
+                                        {% endfor %}
+                                    <a href="{% url 'accounts:create_user_status' %}" class="btn btn-primary btn-sm">Добавить статус</a>
+                                    {% else %}
+                                        <div class="text-center p-5 text-muted">
+                                            <p>У вас пока нет статусов</p>
+                                            <a href="{% url 'accounts:create_user_status' %}" class="btn btn-primary btn-sm">Добавить статус</a>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Правая панель - переписка -->
+                    <div class="ms-body">
+                        <!-- Шапка чата -->
+                        <div class="action-header clearfix">
+                            <div class="float-start hidden-xs d-flex ms-6 chat-user chat-header-info">
+                                {% if selected_chat %}
+                                    {% if selected_chat.chat_type == 'private' %}
+                                        {% if other_user %}
+                                            {% if other_user.avatar %}
+                                                <img src="{{ other_user.avatar.url }}"
+                                                     alt="{{ other_user.username }}"
+                                                     class="avatar avatar-md brround me-2"
+                                                     data-avatar-url="{{ other_user.avatar.url }}"
+                                                     style="cursor: pointer;">
+                                            {% else %}
+                                                <div class="avatar avatar-md brround bg-secondary d-flex align-items-center justify-content-center text-white me-2">
+                                                    {{ other_user.username|make_list|first|upper }}
+                                                </div>
+                                            {% endif %}
+                                            <div>
+                                                <span class="font-weight-bold">{{ other_user.username }}</span>
+                                                <div>
+                                                    <span class="online-dot {% if other_user.is_online %}online{% else %}offline{% endif %}"></span>
+                                                    <small class="text-muted">
+                                                        {% if other_user.is_online %}
+                                                            Онлайн
+                                                        {% else %}
+                                                            Был(а) {{ other_user.last_seen|timesince }} назад
+                                                        {% endif %}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                    {% else %}
+                                        <!-- групповой чат -->
+                                        {% if selected_chat.avatar %}
+                                            <img src="{{ selected_chat.avatar.url }}" alt="" class="avatar avatar-md brround me-2" data-avatar-url="{{ selected_chat.avatar.url }}" style="cursor: pointer;">
+                                        {% else %}
+                                            <div class="avatar avatar-md brround bg-secondary d-flex align-items-center justify-content-center text-white me-2">
+                                                {{ selected_chat.name|make_list|first|upper }}
+                                            </div>
+                                        {% endif %}
+
+                                        <a href="{% url 'chats:group_info' selected_chat.id %}">
+                                            <div>
+                                                <span class="font-weight-bold">{{ selected_chat.name }}</span>
+                                                <div>
+                                                    <small class="text-muted">{{ chat_participants|length }} участников</small>
+                                                </div>
+                                            </div>
+                                        </a>
+                                    {% endif %}
+                                {% else %}
+                                    <div class="align-items-center mt-2">
+                                        <span class="font-weight-bold">Выберите чат</span>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            {% if selected_chat.chat_type == 'group' %}
+                                <ul class="ah-actions actions align-items-center">
+                                    <li>
+                                        <a data-bs-toggle="tooltip" title="Информация о чате" href="group-info/{{selected_chat.id}}">
+                                            <svg class="svg-icon" xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24">
+                                                <path d="M0 0h24v24H0V0z" fill="none"></path>
+                                                <path d="M12 4c-4.41 0-8 3.59-8 8s3.59 8 8 8 8-3.59 8-8-3.59-8-8-8zm1 13h-2v-6h2v6zm0-8h-2V7h2v2z" opacity=".3"></path>
+                                                <path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"></path>
+                                            </svg>
+                                        </a>
+                                    </li>
+                                </ul>
+                            {% endif %}
+                        </div>
+
+                        <!-- Тело чата с сообщениями -->
+                        <div class="chat-body-style" id="ChatBody">
+                            {% if selected_chat %}
+                                {% if messages %}
+                                    {% for message in messages %}
+                                        <div class="message-feed media mt-0 {% if message.sender == request.user %}own-message{% endif %}" data-message-id="{{ message.id }}">
+                                            <div class="media-body">
+                                                <!-- Текст сообщения -->
+                                                {% if message.content %}
+                                                    <div class="mf-content">{{ message.content }}</div>
+                                                {% endif %}
+
+                                                <!-- Файлы -->
+                                                {% if message.file %}
+                                                    <div class="file-attachment">
+                                                        {% if message.message_type == 'image' %}
+                                                            <img src="{{ message.file.url }}" alt="{{ message.file.name }}"
+                                                                 style="max-width: 200px; max-height: 200px; border-radius: 8px; cursor: pointer;"
+                                                                 onclick="window.open('{{ message.file.url }}', '_blank')">
+                                                        {% else %}
+                                                            <span class="file-icon">📎</span>
+                                                            <div class="file-details">
+                                                                <span class="file-name">{{ message.file.name|cut:"chat_files/" }}</span>
+                                                                <span class="file-size">{{ message.file.size|filesizeformat }}</span>
+                                                                <a href="{{ message.file.url }}" target="_blank" class="download-link">📥 Скачать</a>
+                                                            </div>
+                                                        {% endif %}
+                                                    </div>
+                                                {% endif %}
+
+                                                <small class="mf-date">
+                                                    {{ message.sender.username }} <i class="fa fa-clock-o"></i> {{ message.created_at|date:"d.m.Y H:i" }}
+                                                    {% if message.sender == request.user %}
+                                                        {% if message.is_read %}
+                                                            ✅ Прочитано
+                                                        {% else %}
+                                                            ✓ Доставлено
+                                                        {% endif %}
+                                                    {% endif %}
+                                                </small>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="empty-chat">
+                                        <div class="empty-icon">💬</div>
+                                        <h4>Нет сообщений</h4>
+                                        <p class="text-muted">Напишите первое сообщение</p>
+                                    </div>
+                                {% endif %}
+                            {% else %}
+                                <div class="empty-chat">
+                                    <div class="empty-icon">👋</div>
+                                    <h4>Добро пожаловать в WhatsApp Clone</h4>
+                                    <p class="text-muted">Выберите чат из списка слева или найдите новый контакт</p>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Поле ввода сообщения -->
+
+                        <div class="main-chat-footer">
+                            <div style="display: flex; align-items: center; gap: 10px; padding: 5px 10px; width: 100%; flex-wrap: nowrap;">
+
+                                <!-- Контейнер для превью файлов (на всю ширину) -->
+                                <div id="file-preview-container" class="file-preview-container" style="display: none; width: 100%; padding: 5px 0;"></div>
+
+                                <!-- Кнопка прикрепления файла -->
+                                <button id="attach-button" class="attach-btn" title="Прикрепить файл" style="background: none; border: none; font-size: 24px; cursor: pointer; padding: 5px 8px; border-radius: 50%; transition: background 0.2s;">
+                                    <svg class="svg-icon" xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0V0z" fill="none"></path><path d="M12.5 23c3.04 0 5.5-2.46 5.5-5.5V6h-1.5v11.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V5c0-1.38 1.12-2.5 2.5-2.5s2.5 1.12 2.5 2.5v10.5c0 .55-.45 1-1 1s-1-.45-1-1V6H10v9.5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V5c0-2.21-1.79-4-4-4S7 2.79 7 5v12.5c0 3.04 2.46 5.5 5.5 5.5z"></path></svg>
+                                </button>
+
+                                <!-- Скрытый input для файлов -->
+                                <input type="file" id="file-input" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" style="display: none;" multiple>
+
+                                <!-- Поле ввода и кнопка отправки -->
+                                <div style="display: flex; flex: 1; gap: 10px; width: 100%;">
+                                    <input class="form-control" id="message-input" placeholder="Сообщение" type="text" style="flex: 1;">
+                                    <button id="send-button" class="main-msg-send" style="background: #007bff; border: none; border-radius: 50%; width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.2s;">
+                                        <svg class="svg-icon" xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" style="fill: white;">
+                                            <path d="M0 0h24v24H0V0z" fill="none"/>
+                                            <path d="M4 8.25l7.51 1-7.5-3.22zm.01 9.72l7.5-3.22-7.51 1z" opacity=".3"/>
+                                            <path d="M2.01 3L2 10l15 2-15 2 .01 7L23 12 2.01 3zM4 8.25V6.03l7.51 3.22-7.51-1zm.01 9.72v-2.22l7.51-1-7.51 3.22z"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- End Row-->
+
+    <!-- Оверлей для просмотра изображений -->
+    <div id="avatar-lightbox" class="avatar-lightbox" aria-hidden="true">
+        <span class="avatar-lightbox-close" id="avatarLightboxClose">&times;</span>
+        <img id="avatarLightboxImg" src="" alt="Аватар" class="avatar-lightbox-img">
+    </div>
+
+    <!-- Оверлей для просмотра статуса -->
+    <div id="statusModal" class="custom-modal" style="display: none;">
+        <div class="custom-modal-content">
+            <span id="closeStatusModal" class="custom-modal-close">&times;</span>
+
+            <img id="modalStatusImg" src="" alt="Статус"
+                 style="display: none; max-width: 100%; border-radius: 8px; margin-bottom: 12px;">
+
+            <video id="modalStatusVideo" src="" controls playsinline
+                   style="display: none; max-width: 100%; border-radius: 8px; margin-bottom: 12px;"></video>
+
+            <p id="modalStatusText" style="margin: 0; font-size: 16px; text-align: center; color: black;"></p>
+        </div>
+    </div>
+
+    <!-- Скрытые данные для JavaScript -->
+    <input type="hidden" id="chat-id" value="{{ selected_chat.id|default:'' }}">
+    <input type="hidden" id="current-user-id" value="{{ request.user.id }}">
+    <input type="hidden" id="csrf_token" value="{{ csrf_token }}">
+{% endblock body %}
+
+{% block scripts %}
+    <!-- Chat js -->
+    <script src="{% static 'assets/js/chat.js' %}"></script>
+    <script src="{% static 'assets/js/chat_search.js' %}"></script>
+    <script src="{% static 'assets/js/context_menu.js' %}"></script>
+    <script src="{% static ''%}assets/js/chat_file_upload.js"></script>
+    <script src="{% static ''%}assets/js/open_avatar_img.js"></script>
+    <script src="{% static ''%}assets/js/open_status.js"></script>
+    <script>
+        const CSRF = '{{ csrf_token }}';
+        function removeContact(userId) {
+            if (!confirm('Удалить из контактов?')) return;
+            fetch(`/accounts/contacts/remove/${userId}/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': CSRF },
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) location.reload();
+                else alert(data.error);
+            });
+        }
+    </script>
+    <script>
+        // JavaScript для открытия и закрытия окна
+        const statusModal = document.getElementById('statusModal');
+        const closeStatusModal = document.getElementById('closeStatusModal');
+        const modalImg = document.getElementById('modalStatusImg');
+        const modalVideo = document.getElementById('modalStatusVideo');
+        const modalText = document.getElementById('modalStatusText');
+
+        function resetStatusMedia() {
+            modalImg.style.display = 'none';
+            modalImg.src = '';
+
+            modalVideo.pause();
+            modalVideo.style.display = 'none';
+            modalVideo.removeAttribute('src');
+            modalVideo.load();
+        }
+
+        document.querySelectorAll('.open-status-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const type = this.dataset.type;
+                const mediaUrl = this.dataset.media;
+                const text = this.dataset.text || '';
+
+                resetStatusMedia();
+
+                if (type === 'image' && mediaUrl) {
+                    modalImg.src = mediaUrl;
+                    modalImg.style.display = 'block';
+                } else if (type === 'video' && mediaUrl) {
+                    modalVideo.src = mediaUrl;
+                    modalVideo.style.display = 'block';
+                }
+
+                modalText.textContent = text;
+                statusModal.style.display = 'flex';
+            });
+        });
+
+        closeStatusModal.addEventListener('click', function () {
+            resetStatusMedia();
+            statusModal.style.display = 'none';
+        });
+    </script>
+{% endblock scripts %}

@@ -1,0 +1,69 @@
+{% extends 'components/base.html' %}
+{% load static %}
+
+{% block styles %}
+    <link href="{% static 'assets/css/search_page_style.css' %}" rel="stylesheet" />
+{% endblock %}
+
+{% block body %}
+<div class="search-container">
+    <!-- Заголовок -->
+    <div class="search-header">
+        <h3>🔍 Поиск</h3>
+        <p class="text-muted">Поиск по чатам, сообщениям и контактам</p>
+    </div>
+    
+    <!-- Строка поиска -->
+    <div class="search-input-wrapper">
+        <input type="text" id="searchInput" placeholder="Введите поисковый запрос..." autofocus>
+        <button id="searchBtn">🔍 Найти</button>
+    </div>
+    
+    <!-- Быстрые подсказки -->
+    <div class="search-suggestions" id="suggestions">
+        <span class="suggestion" onclick="quickSearch('привет')">привет</span>
+        <span class="suggestion" onclick="quickSearch('как дела')">как дела</span>
+        <span class="suggestion" onclick="quickSearch('файл')">файл</span>
+        <span class="suggestion" onclick="quickSearch('фото')">фото</span>
+    </div>
+    
+    <!-- Статистика -->
+    <div class="search-stats" id="searchStats" style="display: none;">
+        Найдено: <span id="totalResults">0</span> результатов
+    </div>
+    
+    <!-- Вкладки -->
+    <div class="search-tabs" id="searchTabs" style="display: none;">
+        <button class="active" data-tab="all">
+            Все <span class="badge" id="allCount">0</span>
+        </button>
+        <button data-tab="contacts">
+            Контакты <span class="badge" id="contactsCount">0</span>
+        </button>
+        <button data-tab="messages">
+            Сообщения <span class="badge" id="messagesCount">0</span>
+        </button>
+        <button data-tab="groups">
+            Группы <span class="badge" id="groupsCount">0</span>
+        </button>
+    </div>
+    
+    <!-- Результаты -->
+    <div class="results-container" id="resultsContainer">
+        <div class="empty-state" id="emptyState">
+            <div class="icon">🔍</div>
+            <h4>Начните поиск</h4>
+            <p>Введите запрос в поле выше, чтобы найти сообщения, контакты или группы</p>
+        </div>
+        
+        <div class="loading-spinner" id="loadingSpinner" style="display: none;">
+            <div class="spinner"></div>
+            <p style="margin-top: 10px;">Поиск...</p>
+        </div>
+        
+        <div id="resultsList"></div>
+    </div>
+</div>
+
+<script src="{% static 'assets/js/search_page_script.js' %}"></script>
+{% endblock %}

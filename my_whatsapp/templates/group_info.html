@@ -1,0 +1,403 @@
+{% extends 'components/base.html' %}
+{% load static %}
+
+<title>{% block title %}Информация о группе{% endblock %}</title>
+
+{% block styles %}
+    <link href="{% static 'assets/css/group_info_style.css' %}" rel="stylesheet" />
+    <link href="{% static 'assets/css/overlay.css' %}" rel="stylesheet" />
+{% endblock %}
+
+{% block body %}
+<div class="group-info-container">
+    <div class="group-info-card">
+        <!-- Заголовок группы -->
+        <div class="group-header">
+            {% if chat.avatar %}
+                <img src="{{ chat.avatar.url }}" alt="{{ chat.name }}" class="group-avatar" data-avatar-url="{{ chat.avatar.url }}" style="cursor: pointer;">
+            {% else %}
+                <div class="group-avatar" style="background: #e9ecef; display: flex; align-items: center; justify-content: center; font-size: 40px; color: #6c757d;">
+                    {{ chat.name|make_list|first|upper }}
+                </div>
+            {% endif %}
+            <div style="flex: 1;">
+                <div class="group-name-edit">
+                    <div class="group-name">{{ chat.name }}</div>
+                    {% if is_admin %}
+                        <button class="btn btn-sm btn-outline-primary" onclick="editGroupName()">
+                            <svg class="svg-icon" xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0V0z" fill="none"></path><path d="M5 18.08V19h.92l9.06-9.06-.92-.92z" opacity=".3"></path><path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.2-.2-.45-.29-.71-.29s-.51.1-.7.29l-1.83 1.83 3.75 3.75 1.83-1.83zM3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM5.92 19H5v-.92l9.06-9.06.92.92L5.92 19z"></path></svg>
+                        </button>
+                    {% endif %}
+                </div>
+                <div class="group-meta">
+                    {{ participants|length }} участников • Создан {{ chat.created_at|date:"d.m.Y" }}
+                    {% if is_admin %}
+                        <span class="admin-badge">
+                            <i class="fa fa-rebel" data-bs-toggle="tooltip" title="" data-bs-original-title="fa fa-rebel" aria-label="fa fa-rebel"></i>
+                            Администратор
+                        </span>
+                    {% endif %}
+                </div>
+                <div class="group-meta" style="font-size: 12px; margin-top: 5px;">
+                    Администратор: {{ chat.admin.username }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Список участников -->
+        <h5>
+            <i class="si si-people" data-bs-toggle="tooltip" title="" data-bs-original-title="si-people" aria-label="si-people"></i>
+            Участники
+        </h5>
+        <div class="participant-list" id="participantList">
+            {% for participant in participants %}
+                <div class="participant-item" data-user-id="{{ participant.id }}">
+                    <div class="avatar">
+                        {% if participant.avatar %}
+                            <img src="{{ participant.avatar.url }}" alt="{{ participant.username }}">
+                        {% else %}
+                            {{ participant.username|make_list|first|upper }}
+                        {% endif %}
+                    </div>
+                    <div class="info">
+                        <div class="name">
+                            {{ participant.username }}
+                            {% if participant == current_user %}
+                                <span style="font-size: 12px; color: #007bff;">(Вы)</span>
+                            {% endif %}
+                            {% if participant == chat.admin %}
+                                <span class="admin-badge">
+                                    <i class="fa fa-rebel" data-bs-toggle="tooltip" title="" data-bs-original-title="fa fa-rebel" aria-label="fa fa-rebel"></i>
+                                    Админ</span>
+                            {% endif %}
+                        </div>
+                        <div class="role">
+                            {% with chat.participant_info.all|first as info %}
+                                {% if info.user == participant and info.nickname == 'Создатель' %}
+                                    Создатель группы
+                                {% endif %}
+                            {% endwith %}
+                            {% if participant.is_online %}
+                                <span class="status">🟢 Онлайн</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="actions">
+                        {% if participant != current_user and is_admin %}
+                            <button class="btn-make-admin" onclick="transferAdmin({{ participant.id }})" title="Назначить администратором">👑</button>
+                            <button class="btn-remove" onclick="removeParticipant({{ participant.id }})" title="Удалить из группы">🗑️</button>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Добавление участника (только для администратора) -->
+        {% if is_admin %}
+            <div class="add-participant-section">
+                <select id="addParticipantSelect">
+                    <option value="">Выберите пользователя...</option>
+                    {% for user in available_users %}
+                        <option value="{{ user.id }}">{{ user.username }} ({{ user.phone }})</option>
+                    {% endfor %}
+                </select>
+                <button class="btn-add-participant" onclick="addParticipant()" id="addParticipantBtn">
+                    ➕ Добавить
+                </button>
+            </div>
+
+            <!-- Передача прав администратора -->
+            {% if next_admin %}
+                <div class="transfer-admin-section">
+                    <strong>
+                        <svg class="svg-icon" xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24">
+                            <path d="M0 0h24v24H0V0z" fill="none"></path>
+                            <path d="M12 4c-4.41 0-8 3.59-8 8s3.59 8 8 8 8-3.59 8-8-3.59-8-8-8zm1 13h-2v-6h2v6zm0-8h-2V7h2v2z" opacity=".3"></path>
+                            <path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"></path>
+                        </svg>
+                        Передача прав администратора</strong>
+                    <p style="margin: 5px 0; font-size: 14px;">
+                        При выходе из группы права администратора автоматически перейдут к
+                        <strong>{{ next_admin.username }}</strong>.
+                    </p>
+                </div>
+            {% endif %}
+        {% endif %}
+
+        <!-- Действия с группой -->
+        <div class="group-actions">
+            <a href="/?chat_id={{ chat.id }}" class="btn btn-primary">
+                <svg class="svg-icon" xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0V0z" fill="none"></path><path d="M20 4H4v13.17L5.17 16H20V4zm-6 10H6v-2h8v2zm4-3H6V9h12v2zm0-3H6V6h12v2z" opacity=".3"></path><path d="M20 18c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14zm-16-.83V4h16v12H5.17L4 17.17zM6 12h8v2H6zm0-3h12v2H6zm0-3h12v2H6z"></path></svg>
+                Перейти в чат
+            </a>
+
+            {% if is_admin %}
+                <div id="group-info" data-chat-id="{{ chat.id }}" style="display: none;"></div><!-- для передачи значения chat.id в скрипт -->
+                <button class="btn btn-danger" onclick="deleteGroup()">
+                    <svg class="svg-icon" xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0V0z" fill="none"></path><path d="M8 9h8v10H8z" opacity=".3"></path><path d="M15.5 4l-1-1h-5l-1 1H5v2h14V4zM6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM8 9h8v10H8V9z"></path></svg>
+                    Удалить группу
+                </button>
+                <button class="btn btn-warning" onclick="transferAdminManually()">
+                    <i class="fa fa-rebel" data-bs-toggle="tooltip" title="" data-bs-original-title="fa fa-rebel" aria-label="fa fa-rebel"></i> Передать права
+                </button>
+            {% endif %}
+
+            <button class="btn btn-secondary" onclick="leaveGroup()">
+                <svg class="svg-icon" xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0V0z" fill="none"></path><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9C4.63 15.55 4 13.85 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1C19.37 8.45 20 10.15 20 12c0 4.42-3.58 8-8 8z"></path></svg>
+                Покинуть группу
+            </button>
+        </div>
+    </div>
+
+    <!-- Оверлей для просмотра изображений -->
+    <div id="avatar-lightbox" class="avatar-lightbox" aria-hidden="true">
+        <span class="avatar-lightbox-close" id="avatarLightboxClose">&times;</span>
+        <img id="avatarLightboxImg" src="" alt="Аватар" class="avatar-lightbox-img">
+    </div>
+
+</div>
+
+<script src="{% static ''%}assets/js/open_avatar_img.js"></script>
+<script>
+    // CSRF токен
+    function getCSRFToken() {
+        const tokenInput = document.querySelector('[name=csrfmiddlewaretoken]');
+        if (tokenInput) return tokenInput.value;
+        const name = 'csrftoken';
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Показать уведомление
+    function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        toast.className = `toast-message ${type}`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.3s';
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    // Изменить название группы
+    function editGroupName() {
+        const newName = prompt('Введите новое название группы:', '{{ chat.name }}');
+        if (newName && newName.trim() !== '') {
+            fetch('/group-info/{{ chat.id }}/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': getCSRFToken(),
+                },
+                body: new URLSearchParams({
+                    'action': 'rename_group',
+                    'name': newName.trim()
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast('Название группы изменено', 'success');
+                    location.reload();
+                } else {
+                    showToast('Ошибка: ' + data.error, 'error');
+                }
+            })
+            .catch(() => showToast('Ошибка соединения', 'error'));
+        }
+    }
+
+    // Добавить участника
+    function addParticipant() {
+        const select = document.getElementById('addParticipantSelect');
+        const userId = select.value;
+        if (!userId) {
+            showToast('Выберите пользователя', 'error');
+            return;
+        }
+
+        const btn = document.getElementById('addParticipantBtn');
+        btn.disabled = true;
+        btn.textContent = '⏳ Добавление...';
+
+        fetch('/group-info/{{ chat.id }}/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': getCSRFToken(),
+            },
+            body: new URLSearchParams({
+                'action': 'add_participant',
+                'user_id': userId
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast('Участник добавлен', 'success');
+                location.reload();
+            } else {
+                showToast('Ошибка: ' + data.error, 'error');
+            }
+        })
+        .catch(() => showToast('Ошибка соединения', 'error'))
+        .finally(() => {
+            btn.disabled = false;
+            btn.textContent = '➕ Добавить';
+        });
+    }
+
+    // Удалить участника
+    function removeParticipant(userId) {
+        if (!confirm('Удалить этого участника из группы?')) return;
+
+        fetch('/group-info/{{ chat.id }}/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': getCSRFToken(),
+            },
+            body: new URLSearchParams({
+                'action': 'remove_participant',
+                'user_id': userId
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast('Участник удален', 'success');
+                location.reload();
+            } else {
+                showToast('Ошибка: ' + data.error, 'error');
+            }
+        })
+        .catch(() => showToast('Ошибка соединения', 'error'));
+    }
+
+    // Передать права администратора (выбор пользователя)
+    function transferAdminManually() {
+        const chatId = document.getElementById('group-info')?.dataset.chatId;
+        const userId = prompt('Введите ID пользователя, которому хотите передать права администратора:');
+        if (!userId) return;
+
+        fetch('/group-info/{{ chat.id }}/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': getCSRFToken(),
+            },
+            body: new URLSearchParams({
+                'action': 'transfer_admin',
+                'new_admin_id': userId
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast('Права администратора переданы', 'success');
+                location.reload();
+            } else {
+                showToast('Ошибка: ' + data.error, 'error');
+            }
+        })
+        .catch(() => showToast('Ошибка соединения', 'error'));
+    }
+
+    // Передать права администратора (через кнопку рядом с пользователем)
+    function transferAdmin(userId) {
+        if (!confirm('Назначить этого пользователя администратором?')) return;
+
+        fetch('/group-info/{{ chat.id }}/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': getCSRFToken(),
+            },
+            body: new URLSearchParams({
+                'action': 'transfer_admin',
+                'new_admin_id': userId
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast('Права администратора переданы', 'success');
+                location.reload();
+            } else {
+                showToast('Ошибка: ' + data.error, 'error');
+            }
+        })
+        .catch(() => showToast('Ошибка соединения', 'error'));
+    }
+
+    // Покинуть группу
+    function leaveGroup() {
+        if (!confirm('Вы уверены, что хотите покинуть группу?')) return;
+
+        fetch('/group-info/{{ chat.id }}/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': getCSRFToken(),
+            },
+            body: new URLSearchParams({
+                'action': 'leave_group'
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                if (data.deleted) {
+                    showToast('Группа удалена', 'info');
+                } else {
+                    showToast('Вы покинули группу', 'success');
+                }
+                window.location.href = '/';
+            } else {
+                showToast('Ошибка: ' + data.error, 'error');
+            }
+        })
+        .catch(() => showToast('Ошибка соединения', 'error'));
+    }
+
+    // Удалить группу (только для администратора)
+    function deleteGroup() {
+        if (!confirm('Вы уверены, что хотите удалить группу? Это действие нельзя отменить!\nВсе сообщения будут удалены безвозвратно.')) return;
+        if (!confirm('Вы действительно хотите удалить группу со всей перепиской?')) return;
+
+        fetch('/delete-group/{{ chat.id }}/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': getCSRFToken(),
+            },
+            body: new URLSearchParams({
+                'action': 'delete_group'
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast('Группа удалена', 'info');
+                window.location.href = '/';
+            } else {
+                showToast('Ошибка: ' + data.error, 'error');
+            }
+        })
+        .catch(() => showToast('Ошибка соединения', 'error'));
+    }
+
+</script>
+{% endblock %}

@@ -67,7 +67,6 @@ WSGI_APPLICATION = 'minishop.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        #'NAME': BASE_DIR / 'goods.db',
         'NAME': 'myshop',
         'USER': 'postgres',
         'PASSWORD': 'qwerty',

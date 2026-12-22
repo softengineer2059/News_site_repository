@@ -1,0 +1,108 @@
+{% extends 'components/base.html' %}
+{% load static %}
+
+{% block styles %}
+    <link href="{% static 'assets/css/register_page_style.css' %}" rel="stylesheet" />
+{% endblock %}
+
+{% block body %}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Опубликовать новый статус</h5>
+                </div>
+                <div class="card-body">
+
+                    <!-- Вывод сообщений об ошибках -->
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <!-- Предупреждение о замене текущего статуса -->
+                    {% if current_status %}
+                        <div class="alert alert-warning">
+                            <strong>Внимание:</strong> У вас уже есть активный статус
+                            ({{ current_status.get_status_type_display }}).
+                            При публикации нового старый статус будет автоматически удален.
+                        </div>
+                    {% endif %}
+
+                    <!-- Важно: enctype="multipart/form-data" для загрузки файлов -->
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+
+                        <!-- Выбор типа статуса -->
+                        <div class="mb-3">
+                            <label for="statusType" class="form-label">Тип статуса</label>
+                            <select class="form-select" id="statusType" name="status_type">
+                                <option value="text" selected>Текст</option>
+                                <option value="image">Изображение</option>
+                                <option value="video">Видео</option>
+                            </select>
+                        </div>
+
+                        <!-- Поле для загрузки медиа (скрыто по умолчанию для текста) -->
+                        <div class="mb-3 d-none" id="mediaGroup">
+                            <label for="mediaFile" class="form-label">Выберите файл</label>
+                            <input class="form-control" type="file" id="mediaFile" name="media" accept="image/*,video/*">
+                        </div>
+
+                        <!-- Поле для текста или подписи к медиа -->
+                        <div class="mb-4">
+                            <label for="content" class="form-label" id="contentLabel">Текст статуса</label>
+                            <textarea class="form-control" id="content" name="content" rows="4" placeholder="О чем вы думаете?"></textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="javascript:history.back()" class="btn btn-outline-secondary">Отмена</a>
+                            <button type="submit" class="btn btn-success">Опубликовать на 24 часа</button>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock body %}
+
+{% block scripts %}
+<script>
+    // Динамическое переключение полей формы в зависимости от типа статуса
+    const statusTypeSelect = document.getElementById('statusType');
+    const mediaGroup = document.getElementById('mediaGroup');
+    const mediaInput = document.getElementById('mediaFile');
+    const contentLabel = document.getElementById('contentLabel');
+
+    statusTypeSelect.addEventListener('change', function() {
+        const selectedType = this.value;
+
+        if (selectedType === 'text') {
+            mediaGroup.classList.add('d-none');
+            mediaInput.required = false;
+            contentLabel.textContent = 'Текст статуса';
+        } else {
+            mediaGroup.classList.remove('d-none');
+            mediaInput.required = true;
+            contentLabel.textContent = 'Подпись к медиа (необязательно)';
+
+            // Ограничиваем выбор файлов в проводнике в зависимости от типа
+            if (selectedType === 'image') {
+                mediaInput.setAttribute('accept', 'image/*');
+            } else if (selectedType === 'video') {
+                mediaInput.setAttribute('accept', 'video/*');
+            }
+        }
+    });
+</script>
+{% endblock scripts %}
+
+

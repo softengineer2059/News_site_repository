@@ -1,0 +1,78 @@
+{% extends 'components/base.html' %}
+{% load static %}
+
+{% block styles %}
+    <title>{% block title %}Создание группы{% endblock %}</title>
+    <link href="{% static ''%}assets/css/create_group_style.css" rel="stylesheet" />
+{% endblock %}
+
+{% block body %}
+    <div class="create-group-container">
+        <div class="create-group-card">
+            <h3><i class="si si-people" data-bs-toggle="tooltip" title="" data-bs-original-title="si-people" aria-label="si-people"></i> Создать группу</h3>
+
+            <form id="createGroupForm" method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="groupName">Название группы *</label>
+                    <input type="text" id="groupName" name="name" placeholder="Введите название группы" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="groupAvatar">Аватар группы</label>
+                    <input type="file" id="groupAvatar" name="avatar" accept="image/*" onchange="previewAvatar(this)">
+                    <br>
+                    <img id="avatarPreview" class="avatar-preview" style="display: none;">
+                </div>
+
+                <div class="form-group">
+                    <label>Выберите участников</label>
+                    <input type="text" id="searchParticipants" class="search-input" placeholder="Поиск участников...">
+
+                    <div class="participants-list" id="participantsList">
+                        {% if users %}
+                            {% for user in users %}
+                                <div class="participant-item" data-username="{{ user.username|lower }}">
+                                    <input type="checkbox" name="participants" value="{{ user.id }}" id="user_{{ user.id }}">
+                                    <div class="avatar">
+                                        {% if user.avatar %}
+                                            <img src="{{ user.avatar.url }}" alt="{{ user.username }}">
+                                        {% else %}
+                                            {{ user.username|make_list|first|upper }}
+                                        {% endif %}
+                                    </div>
+                                    <div class="info">
+                                        <div class="name">{{ user.username }}</div>
+                                        <div class="detail">{{ user.phone }}</div>
+                                    </div>
+                                    {% if user.is_online %}
+                                        <span class="status">🟢 Онлайн</span>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="text-center p-4 text-muted">
+                                Нет доступных пользователей для добавления
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div style="margin-top: 10px;">
+                        <span class="selected-count" id="selectedCount">Выбрано: 0 участников</span>
+                    </div>
+                </div>
+
+                <div id="errorMessage" class="error-message"></div>
+
+                <button type="submit" class="btn-create-group" id="submitBtn">Создать группу</button>
+            </form>
+
+            <div style="margin-top: 15px; text-align: center;">
+                <a href="/" class="btn btn-link">← Вернуться к чатам</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="{% static '' %}assets/js/create_group_script.js"></script>
+{% endblock %}

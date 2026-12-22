@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+{% load static%}
+<html lang="en" dir="ltr">
+    <head>
+
+         <title>{% block title %}WhatsApp Clone{% endblock %}</title>
+
+        <!-- Meta data -->
+        <meta charset="UTF-8">
+        <meta content="WhatsApp Clone" name="description">
+        <meta name="keywords" content="django python, django admin, django admin template, django dashboard, bootstrap 5, admin, admin panel, django bootstrap admin template, admin dashboard template, django bootstrap template, bootstrap dashboard, django, dashboard"/>
+
+            {% include 'components/styles.html' %}
+            {% block styles %}{% endblock styles %}
+
+	</head>
+
+    <body class="dark-mode">
+
+        <!---Global-loader-->
+        <div id="global-loader">
+            <img src="{% static 'assets/images/svgs/loader.svg'%}" alt="loader">
+        </div>
+
+        <div class="page">
+            <div class="page-main">
+
+                {% include 'components/header.html' %}
+
+                {% include 'components/centerlogo-header.html' %}
+
+                <div class="app-content page-body">
+                    <div class="container">
+                    	{% block body %}{% endblock body %}
+                    </div>
+                </div>
+			    <!-- main-content closed -->
+            </div>
+
+            {% block modal %}{% endblock modal %}
+
+
+
+        </div>
+		<!-- End Page -->
+
+        {% include 'components/scripts.html' %}
+		{% block scripts %}{% endblock scripts %}
+
+    </body>
+</html>

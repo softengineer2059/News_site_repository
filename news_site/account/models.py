@@ -5,8 +5,6 @@ from django.dispatch import receiver
 from django.core.validators import FileExtensionValidator
 
 
-
-
 class Profile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     avatar = models.ImageField(upload_to='avatars/', blank=True, null=True, validators=[FileExtensionValidator(allowed_extensions=['png', 'jpeg', 'jpg'])])

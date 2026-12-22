@@ -1,0 +1,117 @@
+{% extends 'components/base.html' %}
+{% load static %}
+
+<title>{% block title %}Регистрация{% endblock %}</title>
+
+{% block styles %}
+    <link href="{% static 'assets/css/register_page_style.css' %}" rel="stylesheet" />
+{% endblock %}
+
+{% block body %}
+<div class="register-container">
+    <h2>Регистрация</h2>
+    
+    <!-- Сообщения -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+    
+    <form method="post" enctype="multipart/form-data" id="registerForm">
+        {% csrf_token %}
+        
+        <!-- Username -->
+        <div class="form-group">
+            <label for="id_username">Имя пользователя *</label>
+            <input type="text" name="username" id="id_username" 
+                   class="form-control" 
+                   value="{{ form.username.value|default:'' }}"
+                   required>
+            <div class="error-text" id="username-error">{{ form.username.errors|join:", " }}</div>
+            <div class="valid-text" id="username-valid">✅ Имя доступно</div>
+            <div class="help-text">Только буквы, цифры и @/./+/-/_</div>
+        </div>
+        
+        <!-- Email -->
+        <div class="form-group">
+            <label for="id_email">Email *</label>
+            <input type="email" name="email" id="id_email" 
+                   class="form-control" 
+                   value="{{ form.email.value|default:'' }}"
+                   placeholder="example@mail.com"
+                   required>
+            <div class="error-text" id="email-error">{{ form.email.errors|join:", " }}</div>
+            <div class="valid-text" id="email-valid">✅ Email доступен</div>
+        </div>
+        
+        <!-- Phone -->
+        <div class="form-group">
+            <label for="id_phone">Номер телефона *</label>
+            <input type="tel" name="phone" id="id_phone" 
+                   class="form-control" 
+                   value="{{ form.phone.value|default:'' }}"
+                   placeholder="+7 (XXX) XXX-XX-XX"
+                   required>
+            <div class="error-text" id="phone-error">{{ form.phone.errors|join:", " }}</div>
+            <div class="valid-text" id="phone-valid">✅ Номер доступен</div>
+            <div class="help-text">Введите номер в международном формате</div>
+        </div>
+        
+        <!-- Password -->
+        <div class="form-group">
+            <label for="id_password1">Пароль *</label>
+            <input type="password" name="password1" id="id_password1" 
+                   class="form-control" 
+                   placeholder="Введите пароль"
+                   required>
+            <div class="password-strength" id="passwordStrength"></div>
+            <div class="password-strength-text" id="passwordStrengthText"></div>
+            <div class="help-text">{{ form.password1.help_text }}</div>
+            <div class="error-text" id="password1-error">{{ form.password1.errors|join:", " }}</div>
+        </div>
+        
+        <!-- Password confirm -->
+        <div class="form-group">
+            <label for="id_password2">Подтверждение пароля *</label>
+            <input type="password" name="password2" id="id_password2" 
+                   class="form-control" 
+                   placeholder="Повторите пароль"
+                   required>
+            <div class="error-text" id="password2-error">{{ form.password2.errors|join:", " }}</div>
+        </div>
+        
+        <!-- Avatar -->
+        <div class="form-group">
+            <label for="id_avatar">Аватар</label>
+            <input type="file" name="avatar" id="id_avatar" 
+                   class="form-control" 
+                   accept="image/*">
+            <img id="avatarPreview" class="avatar-preview" alt="Preview">
+            <div class="help-text">Необязательно. Рекомендуемый размер: 200x200</div>
+        </div>
+        
+        <!-- Bio -->
+        <div class="form-group">
+            <label for="id_bio">О себе</label>
+            <textarea name="bio" id="id_bio" 
+                      class="form-control" 
+                      rows="3" 
+                      placeholder="Расскажите о себе...">{{ form.bio.value|default:'' }}</textarea>
+        </div>
+        
+        <button type="submit" class="btn-register" id="registerBtn">
+            Создать аккаунт
+        </button>
+    </form>
+    
+    <div class="login-link">
+        Уже есть аккаунт? <a href="{% url 'accounts:login' %}">Войти</a>
+    </div>
+</div>
+
+<script src="{% static 'assets/js/register_page_script.js' %}"></script>
+{% endblock %}
